@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>네이버 블로그 조회수 데모</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: rgba(255,255,255,0.08);
+      --accent: #03c75a;       /* 네이버 그린 */
+      --accent2: #00b4d8;
+      --text: #e8eaf0;
+      --text-muted: #8890a4;
+      --red: #ff5252;
+      --radius: 14px;
+      --shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 16px 80px;
+    }
+
+    /* ── 헤더 ── */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 36px;
+      width: 100%;
+      max-width: 760px;
+    }
+    .logo {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, var(--accent), #00e676);
+      border-radius: 13px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 700; color: #fff;
+      box-shadow: 0 4px 18px rgba(3,199,90,0.35);
+    }
+    header h1 { font-size: 22px; font-weight: 700; }
+    header p  { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── 카드 ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      width: 100%;
+      max-width: 760px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title::before {
+      content: '';
+      display: inline-block;
+      width: 4px; height: 16px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    /* ── 폼 요소 ── */
+    label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; display: block; }
+
+    input, textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color .2s;
+      resize: vertical;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { min-height: 80px; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .form-full { margin-bottom: 14px; }
+
+    /* ── 버튼 ── */
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      border-radius: 9px;
+      padding: 12px 22px;
+      transition: all .2s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #00e676);
+      color: #062c13;
+      box-shadow: 0 4px 18px rgba(3,199,90,0.3);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(3,199,90,0.45); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-full { width: 100%; }
+
+    /* ── 연동 상태 배너 ── */
+    #conn-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 18px;
+      transition: all .3s;
+    }
+    #conn-banner.connected    { background: rgba(3,199,90,.12); border: 1px solid rgba(3,199,90,.3); color: #44e07c; }
+    #conn-banner.disconnected { background: rgba(255,179,0,.09); border: 1px solid rgba(255,179,0,.3); color: #ffb300; }
+    #conn-banner .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    #conn-banner.connected    .dot { background: #03c75a; box-shadow: 0 0 6px #03c75a; }
+    #conn-banner.disconnected .dot { background: #ffb300; }
+
+    /* ── toast ── */
+    #toast {
+      position: fixed;
+      bottom: 28px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 22px;
+      font-size: 13px;
+      white-space: nowrap;
+      box-shadow: var(--shadow);
+      transition: transform .35s cubic-bezier(.34,1.56,.64,1), opacity .35s;
+      opacity: 0;
+      z-index: 999;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    #toast.error { border-color: rgba(255,82,82,.4); color: var(--red); }
+    #toast.success { border-color: rgba(3,199,90,.4); color: var(--accent); }
+
+    /* ── 스피너 ── */
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── 포스트 그리드 ── */
+    #posts-section { display: none; }
+    #posts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .post-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: all .2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .post-item::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(3,199,90,.05), transparent);
+      opacity: 0;
+      transition: opacity .2s;
+    }
+    .post-item:hover { border-color: rgba(3,199,90,.4); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+    .post-item:hover::after { opacity: 1; }
+
+    .post-thumb {
+      width: 72px; height: 72px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      background: var(--surface);
+      object-fit: cover;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-muted);
+      font-size: 24px;
+    }
+    .post-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+
+    .post-info { flex: 1; min-width: 0; }
+    .post-title {
+      font-size: 14px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+    .post-summary {
+      font-size: 12px; color: var(--text-muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      margin-bottom: 8px;
+    }
+    .post-meta { display: flex; align-items: center; gap: 10px; }
+    .post-date { font-size: 11px; color: var(--text-muted); }
+    .view-btn {
+      font-size: 11px; color: var(--accent2);
+      display: flex; align-items: center; gap: 4px;
+    }
+
+    /* ── 모달 ── */
+    #modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.65);
+      backdrop-filter: blur(6px);
+      display: flex; align-items: flex-end; justify-content: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity .3s;
+      z-index: 100;
+    }
+    #modal-overlay.open { opacity: 1; pointer-events: all; }
+    #modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px 20px 0 0;
+      padding: 14px 28px 40px;
+      width: 100%;
+      max-width: 600px;
+      transform: translateY(60px);
+      transition: transform .35s cubic-bezier(.34,1.2,.64,1);
+    }
+    #modal-overlay.open #modal { transform: translateY(0); }
+
+    .modal-handle {
+      width: 40px; height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 0 auto 20px;
+    }
+    #modal-title {
+      font-size: 15px; font-weight: 700;
+      text-align: center;
+      margin-bottom: 24px;
+      line-height: 1.4;
+    }
+    #modal-body { text-align: center; }
+
+    .stat-number {
+      font-size: 64px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+    }
+    .stat-label { font-size: 20px; color: var(--text-muted); margin-left: 4px; }
+    .stat-row { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin-bottom: 8px; }
+    .published { font-size: 12px; color: var(--text-muted); margin-bottom: 24px; }
+
+    #modal-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      transition: border-color .2s, color .2s;
+    }
+    #modal-link:hover { border-color: var(--accent2); color: var(--accent2); }
+
+    /* ── 섹션 헤더 ── */
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    /* ── 빈 상태 ── */
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--text-muted);
+    }
+    .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">N</div>
+  <div>
+    <h1>네이버 블로그 조회수</h1>
+    <p>Demo — 쿠키 인증 후 포스트 목록 및 조회수를 확인합니다</p>
+  </div>
+</header>
+
+<!-- 쿠키 등록 카드 -->
+<div class="card" id="auth-card">
+  <div class="card-title">네이버 세션 쿠키 등록</div>
+
+  <div id="conn-banner" class="disconnected">
+    <span class="dot"></span>
+    <span id="conn-text">연동되지 않음 — 아래에서 쿠키를 등록하세요</span>
+  </div>
+
+  <div class="form-row">
+    <div>
+      <label for="input-blog-id">네이버 블로그 ID <span style="color:var(--red)">*</span></label>
+      <input id="input-blog-id" type="text" placeholder="예: myblog123" />
+    </div>
+    <div>
+      <label for="input-user-id">사용자 식별 ID (임의 지정 가능)</label>
+      <input id="input-user-id" type="text" placeholder="예: demo_user" value="demo_user" />
+    </div>
+  </div>
+
+  <div class="form-full">
+    <label for="input-cookie">
+      네이버 세션 쿠키 <span style="color:var(--red)">*</span>
+      <span style="color:var(--text-muted);font-weight:400"> — NID_AUT와 NID_SES 포함 필요</span>
+    </label>
+    <textarea id="input-cookie" placeholder="NID_AUT=xxxx; NID_SES=yyyy; ..."></textarea>
+  </div>
+
+  <details style="margin-bottom:16px">
+    <summary style="font-size:12px;color:var(--text-muted);cursor:pointer;user-select:none">
+      🔑 쿠키 추출 방법 보기
+    </summary>
+    <div style="margin-top:10px;font-size:12px;color:var(--text-muted);line-height:1.7;background:var(--surface2);border-radius:9px;padding:14px">
+      1. Chrome에서 <b style="color:var(--text)">https://blog.naver.com</b> 에 로그인합니다.<br>
+      2. <b style="color:var(--text)">F12</b> → Application 탭 → Cookies → blog.naver.com<br>
+      3. <b style="color:var(--text)">NID_AUT</b> 와 <b style="color:var(--text)">NID_SES</b> 값을 복사합니다.<br>
+      4. 위 입력창에 <code style="background:rgba(255,255,255,0.08);padding:1px 6px;border-radius:4px">NID_AUT=값; NID_SES=값</code> 형식으로 붙여넣습니다.
+    </div>
+  </details>
+
+  <div style="display:flex;gap:10px">
+    <button class="btn-primary" id="btn-register" onclick="registerCookie()">
+      연동 등록
+    </button>
+    <button class="btn-outline" id="btn-disconnect" onclick="disconnect()" style="display:none">
+      연동 해제
+    </button>
+  </div>
+</div>
+
+<!-- 포스트 목록 카드 -->
+<div class="card" id="posts-section" style="display:none">
+  <div class="section-header">
+    <div class="card-title" style="margin-bottom:0">블로그 포스트 목록</div>
+    <button class="btn-outline" onclick="loadPosts()" style="font-size:12px;padding:8px 14px">
+      🔄 새로고침
+    </button>
+  </div>
+
+  <div id="posts-loading" style="text-align:center;padding:32px;display:none">
+    <span class="spinner"></span>
+    <span style="margin-left:10px;color:var(--text-muted);font-size:13px">포스트 목록 불러오는 중...</span>
+  </div>
+
+  <div id="posts-grid"></div>
+</div>
+
+<!-- 모달 -->
+<div id="modal-overlay" onclick="closeModal(event)">
+  <div id="modal">
+    <div class="modal-handle"></div>
+    <div id="modal-title">포스트 제목</div>
+    <div id="modal-body">
+      <div id="modal-loading" style="padding:32px">
+        <span class="spinner"></span>
+        <p style="margin-top:12px;color:var(--text-muted);font-size:13px">조회수 불러오는 중...</p>
+      </div>
+      <div id="modal-result" style="display:none">
+        <div class="stat-row">
+          <span class="stat-number" id="view-number">0</span>
+          <span class="stat-label">회</span>
+        </div>
+        <p class="published" id="published-at"></p>
+        <a id="modal-link" href="#" target="_blank" rel="noopener">
+          ↗ 블로그에서 보기
+        </a>
+      </div>
+      <div id="modal-error" style="display:none;color:var(--red);font-size:13px;padding:16px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+  const API = 'http://localhost:8000/api/v1';
+  let currentUserId = 'demo_user';
+  let currentBlogId = '';
+
+  // ── Toast ──
+  function toast(msg, type = 'default') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'show ' + type;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.className = ''; }, 3000);
+  }
+
+  // ── 연동 상태 배너 갱신 ──
+  function setBanner(connected, blogId = '') {
+    const banner = document.getElementById('conn-banner');
+    const text   = document.getElementById('conn-text');
+    const btnDis = document.getElementById('btn-disconnect');
+    const posts  = document.getElementById('posts-section');
+
+    if (connected) {
+      banner.className = 'connected';
+      text.textContent = `연동됨 — 블로그 ID: ${blogId}`;
+      btnDis.style.display = 'inline-block';
+      posts.style.display = 'block';
+      currentBlogId = blogId;
+      loadPosts();
+    } else {
+      banner.className = 'disconnected';
+      text.textContent = '연동되지 않음 — 아래에서 쿠키를 등록하세요';
+      btnDis.style.display = 'none';
+      posts.style.display = 'none';
+    }
+  }
+
+  // ── 연동 상태 확인 ──
+  async function checkConnection() {
+    currentUserId = document.getElementById('input-user-id').value.trim() || 'demo_user';
+    try {
+      const res = await fetch(`${API}/naver/auth/check?user_id=${encodeURIComponent(currentUserId)}`);
+      const data = await res.json();
+      if (data.is_connected) {
+        setBanner(true, data.blog_id);
+        document.getElementById('input-blog-id').value = data.blog_id || '';
+      } else {
+        setBanner(false);
+      }
+    } catch (e) {
+      // 서버 미연결 상태 허용
+    }
+  }
+
+  // ── 쿠키 등록 ──
+  async function registerCookie() {
+    const blogId   = document.getElementById('input-blog-id').value.trim();
+    const userId   = document.getElementById('input-user-id').value.trim() || 'demo_user';
+    const cookie   = document.getElementById('input-cookie').value.trim();
+
+    if (!blogId)  { toast('블로그 ID를 입력하세요.', 'error'); return; }
+    if (!cookie)  { toast('세션 쿠키를 입력하세요.', 'error'); return; }
+    if (!cookie.includes('NID_AUT') && !cookie.includes('NID_SES')) {
+      toast('쿠키에 NID_AUT 또는 NID_SES가 없습니다.', 'error'); return;
+    }
+
+    const btn = document.getElementById('btn-register');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> 등록 중...';
+
+    try {
+      const res = await fetch(`${API}/naver/auth/cookie`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: userId, blog_id: blogId, cookie_str: cookie }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        currentUserId = userId;
+        toast('연동 완료!', 'success');
+        setBanner(true, blogId);
+      } else {
+        toast(data.detail || '등록 실패', 'error');
+      }
+    } catch (e) {
+      toast('서버 연결 실패. 백엔드가 실행 중인지 확인하세요.', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '연동 등록';
+    }
+  }
+
+  // ── 연동 해제 ──
+  async function disconnect() {
+    try {
+      await fetch(`${API}/naver/auth/${encodeURIComponent(currentUserId)}`, { method: 'DELETE' });
+      toast('연동이 해제되었습니다.', 'success');
+      setBanner(false);
+      document.getElementById('input-cookie').value = '';
+    } catch (e) {
+      toast('해제 실패', 'error');
+    }
+  }
+
+  // ── 포스트 목록 로드 ──
+  async function loadPosts() {
+    const grid    = document.getElementById('posts-grid');
+    const loading = document.getElementById('posts-loading');
+
+    grid.innerHTML = '';
+    loading.style.display = 'block';
+
+    try {
+      const res  = await fetch(`${API}/naver/blog/posts?user_id=${encodeURIComponent(currentUserId)}&limit=30`);
+      const data = await res.json();
+      loading.style.display = 'none';
+
+      if (!res.ok || !data.ok) {
+        grid.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>${data.detail || data.error || '포스트를 불러올 수 없습니다'}</p></div>`;
+        return;
+      }
+
+      const posts = data.posts || [];
+      if (!posts.length) {
+        grid.innerHTML = `<div class="empty-state"><div class="icon">📭</div><p>포스트가 없습니다</p></div>`;
+        return;
+      }
+
+      posts.forEach(p => {
+        const item = document.createElement('div');
+        item.className = 'post-item';
+        item.innerHTML = `
+          <div class="post-thumb">
+            ${p.thumbnail
+              ? `<img src="${p.thumbnail}" alt="thumb" onerror="this.parentElement.innerHTML='📄'">`
+              : '📄'}
+          </div>
+          <div class="post-info">
+            <div class="post-title">${esc(p.title || '제목 없음')}</div>
+            ${p.summary ? `<div class="post-summary">${esc(p.summary)}</div>` : ''}
+            <div class="post-meta">
+              ${p.date ? `<span class="post-date">📅 ${esc(p.date)}</span>` : ''}
+              <span class="view-btn">📊 조회수 확인하기</span>
+            </div>
+          </div>
+        `;
+        item.onclick = () => openModal(p);
+        grid.appendChild(item);
+      });
+    } catch (e) {
+      loading.style.display = 'none';
+      grid.innerHTML = `<div class="empty-state"><div class="icon">❌</div><p>서버 오류: ${esc(e.message)}</p></div>`;
+    }
+  }
+
+  // ── 모달 열기 ──
+  async function openModal(post) {
+    document.getElementById('modal-title').textContent = post.title || '제목 없음';
+    document.getElementById('modal-loading').style.display = 'block';
+    document.getElementById('modal-result').style.display  = 'none';
+    document.getElementById('modal-error').style.display   = 'none';
+
+    const overlay = document.getElementById('modal-overlay');
+    overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+
+    try {
+      const res  = await fetch(`${API}/naver/blog/stats/${post.log_no}?user_id=${encodeURIComponent(currentUserId)}`);
+      const data = await res.json();
+
+      document.getElementById('modal-loading').style.display = 'none';
+
+      if (!res.ok || !data.ok) {
+        const err = document.getElementById('modal-error');
+        err.style.display = 'block';
+        err.textContent   = '조회수를 불러오지 못했습니다: ' + (data.error || data.detail || '알 수 없는 오류');
+        return;
+      }
+
+      document.getElementById('view-number').textContent  = data.view_count?.toLocaleString('ko') ?? '0';
+      document.getElementById('published-at').textContent = data.published_at ? '발행일: ' + data.published_at : '';
+      const link = document.getElementById('modal-link');
+      link.href  = data.post_url || post.post_url || '#';
+      document.getElementById('modal-result').style.display = 'block';
+    } catch (e) {
+      document.getElementById('modal-loading').style.display = 'none';
+      const err = document.getElementById('modal-error');
+      err.style.display = 'block';
+      err.textContent   = '서버 오류: ' + e.message;
+    }
+  }
+
+  function closeModal(e) {
+    if (e.target === document.getElementById('modal-overlay')) {
+      document.getElementById('modal-overlay').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+  }
+
+  function esc(str) {
+    return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── user_id 변경 시 상태 재확인 ──
+  document.getElementById('input-user-id').addEventListener('change', checkConnection);
+
+  // 초기 상태 확인
+  checkConnection();
+</script>
+</body>
+</html>
